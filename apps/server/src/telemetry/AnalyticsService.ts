@@ -417,3 +417,16 @@ export const make = Effect.gen(function* () {
 });
 
 export const layer = Layer.effect(AnalyticsService, make);
+
+// Fork: product analytics never leave the machine. Records nothing, sends nothing, and never
+// creates the install-id file. See NO_TELEMETRY.md.
+export const layerDisabled = Layer.succeed(
+  AnalyticsService,
+  AnalyticsService.of({
+    record: Effect.fn("AnalyticsService.record")(function* () {
+      return false;
+    }),
+    flush: Effect.void,
+    recordOwners: Effect.fn("AnalyticsService.recordOwners")(function* () {}),
+  }),
+);
