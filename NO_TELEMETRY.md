@@ -33,21 +33,32 @@ upstream releases can't replace this fork.
 
 ## Keeping up with upstream
 
+This branch sits on upstream's latest **stable** release tag (`vX.Y.Z`), not on `main`. Nightlies
+are built from `main`, and `main` keeps the last stable version number, so a build from `main` is
+nightly code that calls itself stable.
+
 One-time setup:
 
 ```sh
 git remote add upstream https://github.com/pingdotgg/t3code.git
 ```
 
-Each update:
+Find the newest stable tag (tags with a suffix, like `-nightly.20261129.1`, are nightlies):
 
 ```sh
-git fetch upstream
-git switch main && git merge --ff-only upstream/main && git push origin main
-git switch no-telemetry && git rebase main
-git log --oneline ORIG_HEAD..HEAD -- apps/server/src/telemetry apps/server/src/cloud packages/shared/src/relayTracing.ts apps/mobile/src/features/observability
+git fetch upstream --tags
+git tag -l "v*" --sort=-v:refname | grep -v -- - | head -n 1
+```
+
+Move the fork commit from the tag it sits on now to the new one, here `v0.1.13` to `v0.1.14`:
+
+```sh
+git rebase --onto v0.1.14 v0.1.13 no-telemetry
+git log --oneline v0.1.13..v0.1.14 -- apps/server/src/telemetry apps/server/src/cloud packages/shared/src/relayTracing.ts apps/mobile/src/features/observability
+vp i
 cd apps/server && vp test run src/telemetry/noTelemetry.test.ts
 ```
 
-The `git log` line lists upstream commits that touched telemetry code. Read them for new ways data
-could leave the machine before you build.
+The `git log` line lists upstream commits between the two releases that touched telemetry code.
+Read them for new ways data could leave the machine before you build. Then build (for example
+`vp run dist:desktop:win`) and push with `git push --force-with-lease origin no-telemetry`.
