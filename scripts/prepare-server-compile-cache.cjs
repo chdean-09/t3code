@@ -6,7 +6,9 @@ const os = require("node:os");
 
 // afterPack runs before signing and installer creation, against the final ASAR layout.
 module.exports = async ({ appOutDir, electronPlatformName, arch, packager }) => {
-  if (!["darwin", "win32", "linux"].includes(electronPlatformName)) {
+  // Released Windows builds are cross-built on Linux and never carry the cache; on a Windows
+  // host it adds files past the payload limit and leaves the exe locked when fuses are written.
+  if (!["darwin", "linux"].includes(electronPlatformName)) {
     console.log(`[server-compile-cache] Skipping unsupported target ${electronPlatformName}`);
     return;
   }
