@@ -60,5 +60,19 @@ cd apps/server && vp test run src/telemetry/noTelemetry.test.ts
 ```
 
 The `git log` line lists upstream commits between the two releases that touched telemetry code.
-Read them for new ways data could leave the machine before you build. Then build (for example
-`vp run dist:desktop:win`) and push with `git push --force-with-lease origin no-telemetry`.
+Read them for new ways data could leave the machine before you build. Then build and push with
+`git push --force-with-lease origin no-telemetry`.
+
+## Building the Windows app
+
+```powershell
+.\scripts\fork-build-win.ps1
+```
+
+This builds the installer in `release\` with its WSL runtime, so projects inside WSL work too.
+Upstream builds that runtime on a Linux CI runner; here `scripts/fork-build-wsl-runtime.sh` builds
+it inside your WSL distro (`-Distro <name>`, default `Ubuntu`) from the commit you have checked out,
+in a clone at `~/t3code-build`. The first run installs Node, pnpm, and Rust into your WSL home
+without sudo. Install `patchelf` once yourself: `sudo apt-get install -y patchelf`.
+
+`vp run dist:desktop:win` still builds an installer without WSL support.
