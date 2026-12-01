@@ -28,10 +28,29 @@ These are features, not telemetry. Each one only runs when you use it:
   → Diagnostics. Use your own server's web UI rather than app.t3.codes.
 
 Nothing in your own builds sends relay traces from web, desktop, or mobile: their tracing tokens
-are injected only by upstream's release CI. Desktop builds made locally have no update feed, so
-upstream releases can't replace this fork.
+are injected only by upstream's release CI. Desktop builds made with `fork-build-win.ps1` update only
+from your own checkout (see below), so upstream releases can't replace this fork.
 
 ## Keeping up with upstream
+
+### From the app
+
+An app built with `.\scripts\fork-build-win.ps1` updates itself from the checkout that built it.
+The sidebar's update button (and its automatic checks) fetch upstream's tags and offer the newest
+stable one. Its tooltip lists the upstream commits that touched telemetry code; read those first.
+Clicking the update then:
+
+1. Refuses if the checkout has uncommitted changes or another branch checked out.
+2. Rebases the branch onto the new tag. A conflict aborts the rebase and leaves the branch as it was.
+3. Runs `vp i` and the no-telemetry test, and stops if the test fails.
+4. Builds with `fork-build-win.ps1`, then pushes with `git push --force-with-lease`. A failed push
+   only shows a notification.
+5. Offers a restart that installs the new build.
+
+The full output goes to `release\fork-update.log`. It takes as long as a normal build, and quitting
+the app cancels it.
+
+### By hand
 
 This branch sits on upstream's latest **stable** release tag (`vX.Y.Z`), not on `main`. Nightlies
 are built from `main`, and `main` keeps the last stable version number, so a build from `main` is
@@ -69,7 +88,9 @@ Read them for new ways data could leave the machine before you build. Then build
 .\scripts\fork-build-win.ps1
 ```
 
-This builds the installer in `release\` with its WSL runtime, so projects inside WSL work too.
+This builds the installer in `release\` with its WSL runtime, so projects inside WSL work too. Its
+version is the stable tag the branch sits on (upstream only reads a tag that points exactly at
+`HEAD`), and it records this checkout, branch and distro so the app can update itself.
 Upstream builds that runtime on a Linux CI runner; here `scripts/fork-build-wsl-runtime.sh` builds
 it inside your WSL distro (`-Distro <name>`, default `Ubuntu`) from the commit you have checked out,
 in a clone at `~/t3code-build`. The first run installs Node, pnpm, and Rust into your WSL home

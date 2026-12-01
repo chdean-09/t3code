@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Fork: builds the Linux x64 CLI archive that the Windows installer embeds as its WSL runtime,
 # as upstream's release CI does on a Linux runner. Run inside WSL by fork-build-win.ps1.
-# Usage: fork-build-wsl-runtime.sh <checkout as a WSL path> <commit> <output dir as a WSL path>
+# Usage: fork-build-wsl-runtime.sh <checkout as a WSL path> <commit> <output dir as a WSL path> [version]
 set -euo pipefail
 SRC="$1"
 COMMIT="$2"
 OUT="$3"
+# The release version, which must match the Windows app's; defaults to the manifest's.
+VERSION_OVERRIDE="${4:-}"
 # The build runs from a clone on the distro's own filesystem: /mnt/c is slow and holds Windows natives.
 REPO="${T3CODE_WSL_BUILD_DIR:-$HOME/t3code-build}"
 TOOLS="$HOME/.local/t3-build-tools"
@@ -54,10 +56,13 @@ git fetch --quiet --no-tags "$SRC" '+refs/heads/*:refs/remotes/windows/*'
 git checkout --quiet --force --detach "$COMMIT"
 echo "== Building $(git log --oneline -1)"
 
-VERSION="$(node -p "require('./apps/desktop/package.json').version")"
 export T3CODE_TELEMETRY_CHANNEL=dev
 
 pnpm install --frozen-lockfile
+if [[ -n "$VERSION_OVERRIDE" ]]; then
+  node scripts/update-release-package-versions.ts "$VERSION_OVERRIDE"
+fi
+VERSION="$(node -p "require('./apps/desktop/package.json').version")"
 vp run build:desktop:bundle
 node scripts/apply-web-brand-assets.ts production apps/server/dist/client
 node apps/server/scripts/cli.ts build-exe

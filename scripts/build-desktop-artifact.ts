@@ -2828,6 +2828,8 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
   wslRuntimeBundled = false,
   arch?: typeof BuildArch.Type,
 ) {
+  // Fork: fork-build-win.ps1 points the app's updater at the checkout it was built from.
+  const forkAppUpdateYml = yield* Config.String("T3CODE_FORK_APP_UPDATE_YML").pipe(Config.option);
   const buildConfig: Record<string, unknown> = {
     afterPack: (yield* Path.Path).join(yield* RepoRoot, "scripts/prepare-server-compile-cache.cjs"),
     appId: DESKTOP_APP_ID,
@@ -2871,6 +2873,10 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       ...(platform === "mac" ? MAC_APPLE_SPEECH_EXTRA_RESOURCES : []),
       ...(platform === "win" ? WINDOWS_SERVER_EXTRA_RESOURCES : []),
       ...(platform === "win" && wslRuntimeBundled ? WSL_RUNTIME_EXTRA_RESOURCES : []),
+      ...Option.match(forkAppUpdateYml, {
+        onNone: () => [],
+        onSome: (from) => [{ from, to: "app-update.yml" }],
+      }),
     ],
   };
   const updateChannel = resolveDesktopUpdateChannel(version);
