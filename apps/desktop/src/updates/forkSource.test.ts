@@ -11,7 +11,7 @@ describe("parseForkUpdateSource", () => {
   it("reads the file fork-build-win.ps1 writes", () => {
     expect(
       parseForkUpdateSource(
-        "provider: fork-git\r\nrepo: C:\\Users\\me\\t3code\r\nbranch: no-telemetry\r\ndistro: Debian\r\n",
+        "provider: fork-git\nrepo: C:\\Users\\me\\t3code\nbranch: no-telemetry\ndistro: Debian\n",
       ),
     ).toEqual({ repo: "C:\\Users\\me\\t3code", branch: "no-telemetry", distro: "Debian" });
   });

@@ -21,8 +21,9 @@ try {
   if ($version -and $branch) {
     $updateYml = Join-Path $repo "release\fork-app-update.yml"
     New-Item -ItemType Directory -Force (Split-Path $updateYml) | Out-Null
-    # WriteAllLines writes no BOM, which would hide the first key from the app's parser.
-    [IO.File]::WriteAllLines($updateYml, @("provider: fork-git", "repo: $repo", "branch: $($branch.Trim())", "distro: $Distro"))
+    # No BOM and LF only: DesktopUpdates.ts splits on "\n", so a BOM or CRLF hides keys and the app reports no update feed.
+    $lines = @("provider: fork-git", "repo: $repo", "branch: $($branch.Trim())", "distro: $Distro")
+    [IO.File]::WriteAllText($updateYml, ($lines -join "`n") + "`n")
     $env:T3CODE_FORK_APP_UPDATE_YML = $updateYml
     $updateArgs = @("--build-version", $version)
   } else {
